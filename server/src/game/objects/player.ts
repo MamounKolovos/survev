@@ -1345,7 +1345,7 @@ export class Player extends BaseGameObject {
 
     getPanSegment() {
         const panSurface = this.wearingPan ? "unequipped" : "equipped";
-        let surface = GameObjectDefs.typeToDef("pan", "melee").reflectSurface![panSurface];
+        let surface = GameObjectDefs.typeToDef("pan", "melee").bulletCollision![panSurface]!;
 
         const scale = this.scale;
 
@@ -1366,6 +1366,32 @@ export class Player extends BaseGameObject {
         }
 
         return surface;
+    }
+
+    hasActiveShield() {
+        // shield is only active if it's equipped and you are
+        const activeWeapDef = GameObjectDefs.typeToDef(this.activeWeapon);
+        const shieldEquipped = activeWeapDef.type == "melee" && activeWeapDef.baseType == "shield";
+
+        return shieldEquipped && this.animType != GameConfig.Anim.Melee && !this.downed;
+    }
+
+    getShieldSegment() {
+        const config = GameObjectDefs.typeToDef("shield", "melee").bulletCollision!;
+
+        const scale = this.scale;
+
+        // hardcoded for now until there's a better way to share pose data between client and server
+        // the division by 16 converts "animation" units into "game" units
+        const rightHandPose = v2.div(v2.create(19, 7), 16);
+
+        // - 1 since a scale of 1 means no offset
+        const offset = v2.mul(rightHandPose, scale - 1);
+
+        return {
+            p0: v2.add(config.equipped.p0, offset),
+            p1: v2.add(config.equipped.p1, offset),
+        };
     }
 
     client: Client;

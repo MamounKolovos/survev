@@ -154,6 +154,17 @@ export class Game {
 
         this.logger.info(`Created in ${Date.now() - start} ms`);
 
+        const testPlayer = this.playerBarn.addTestPlayer({});
+        testPlayer.weaponManager.setWeapon(1, "ak47", 100_000);
+        testPlayer.weaponManager.setCurWeapIndex(1);
+        const interval = setInterval(() => {
+            if (testPlayer.weaponManager.weapons[1].ammo <= 0) {
+                clearInterval(interval);
+                return;
+            }
+            testPlayer.weaponManager.fireWeapon(testPlayer.weaponManager.offHand);
+        }, 150);
+
         this.updateData();
     }
 

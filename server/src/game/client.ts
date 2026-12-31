@@ -72,6 +72,14 @@ export class ClientBarn {
         const player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
         client.player = player;
 
+        this.game.lootBarn.addLoot("m870", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("shield_blue", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("pan", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("small_arms", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("steelskin", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("self_revive", this.game.map.center, 0, 1, {});
+        this.game.lootBarn.addLoot("chambered", this.game.map.center, 0, 1, {});
+
         return client;
     }
 

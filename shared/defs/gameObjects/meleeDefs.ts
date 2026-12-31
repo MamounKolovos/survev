@@ -1,6 +1,6 @@
 import { Rarity } from "../../gameConfig.ts";
 import { type DeepPartial, util } from "../../utils/util.ts";
-import type { Vec2 } from "../../utils/v2.ts";
+import { v2, type Vec2 } from "../../utils/v2.ts";
 import type { BaseLoadoutItem, BaseWeaponDef } from "./itemTypes.ts";
 
 export interface MeleeDef extends BaseWeaponDef, BaseLoadoutItem {
@@ -51,19 +51,34 @@ export interface MeleeDef extends BaseWeaponDef, BaseLoadoutItem {
     };
     worldImg?: MeleeImg;
     hipImg?: MeleeImg;
-    reflectSurface?: {
-        equipped: {
-            p0: Vec2;
-            p1: Vec2;
-        };
-        unequipped: {
-            p0: Vec2;
-            p1: Vec2;
-        };
-    };
+    bulletCollision?: BulletCollision;
     armorPiercing?: boolean;
     stonePiercing?: boolean;
 }
+
+// export type BulletCollision =
+//     | {
+//         kind: "persistent";
+//         reflect: boolean;
+//         equipped: Surface;
+//         unequipped: Surface;
+//     }
+//     | {
+//         kind: "held_only";
+//         reflect: boolean;
+//         equipped: Surface;
+//     };
+
+type BulletCollision = {
+    // reflect: boolean;
+    equipped: Surface;
+    unequipped?: Surface;
+};
+
+type Surface = {
+    p0: Vec2;
+    p1: Vec2;
+};
 
 interface MeleeImg {
     sprite: string;
@@ -1033,7 +1048,8 @@ const BaseDefs: Record<string, MeleeDef> = {
             },
             tint: 0xffffff,
         },
-        reflectSurface: {
+        bulletCollision: {
+            // reflect: true,
             equipped: {
                 p0: {
                     x: 2.65,
@@ -1076,7 +1092,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             cooldownTime: 1,
         },
         speed: {
-            equip: -1,
+            equip: -5,
         },
         anim: {
             idlePose: "shield",
@@ -1087,6 +1103,7 @@ const BaseDefs: Record<string, MeleeDef> = {
             swing: "heavy_swing_01",
             deploy: "stow_weapon_01",
             playerHit: "hammer_hit_01",
+            bullet: "cobalt_bullet",
         },
         lootImg: {
             sprite: "loot-melee-shield-01.img",
@@ -1109,6 +1126,13 @@ const BaseDefs: Record<string, MeleeDef> = {
                 y: 0.35,
             },
             tint: 0xffffff,
+        },
+        bulletCollision: {
+            // reflect: false,
+            equipped: {
+                p0: v2.create(1.7, 1.875),
+                p1: v2.create(1.7, -1.32),
+            },
         },
     },
     spade: {
@@ -1546,6 +1570,10 @@ const SkinDefs: Record<string, MeleeDef> = {
     mace_red: defineMeleeSkin("mace", {
         lootImg: { sprite: "loot-melee-mace-red.img" },
         worldImg: { sprite: "loot-melee-mace-red.img" },
+    }),
+    shield_blue: defineMeleeSkin("shield", {
+        lootImg: { sprite: "loot-melee-shield-01.img" },
+        worldImg: { sprite: "loot-melee-shield-held-01.img" },
     }),
     shield_red: defineMeleeSkin("shield", {
         lootImg: { sprite: "loot-melee-shield-02.img" },

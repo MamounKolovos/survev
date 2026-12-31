@@ -410,7 +410,7 @@ export const RoleDefs: Record<string, RoleDef> = {
                     getTeamWeapon(
                         {
                             [FactionTeam.Red]: { type: "shield_red", ammo: 0 },
-                            [FactionTeam.Blue]: { type: "shield", ammo: 0 },
+                            [FactionTeam.Blue]: { type: "shield_blue", ammo: 0 },
                         },
                         teamcolor,
                     ),

@@ -17,7 +17,7 @@ export const PerkProperties = {
         effectRange: 45,
     },
     steelskin: {
-        scale: 0.4,
+        scale: 2,
         damageReduction: 0.45,
     },
     flak_jacket: {
@@ -43,7 +43,7 @@ export const PerkProperties = {
         shrapnelSpeedMult: 1.4,
     },
     small_arms: {
-        scale: -0.25,
+        scale: -0.9,
     },
     splinter: {
         mainDamageMult: 0.6,

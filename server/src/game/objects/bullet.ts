@@ -17,7 +17,7 @@ import type { Player } from "./player.ts";
 // to get bullet collision the most accurate possible
 
 interface BulletCollision {
-    type: "obstacle" | "player" | "pan";
+    type: "obstacle" | "player" | "pan" | "shield";
     obj?: Player | Obstacle;
     obstacleType?: string;
     collidable: boolean;
@@ -468,47 +468,40 @@ export class Bullet {
                     );
                 }
 
+                if (obj.hasActiveShield()) {
+                    const segment = obj.getShieldSegment();
+                    const collision = this.getWeaponSegmentCollision(
+                        obj,
+                        segment,
+                        posOld,
+                        this.pos,
+                    );
+
+                    if (collision) {
+                        collisions.push({
+                            type: "shield",
+                            point: collision.point,
+                            normal: collision.normal,
+                            layer: obj.layer,
+                            collidable: true,
+                            obj,
+                            dist: v2.lengthSqr(v2.sub(collision.point, this.startPos)),
+                        });
+                    }
+                }
+
                 let panCollision = null;
                 if (obj.hasActivePan()) {
-                    const p = obj;
-                    const panSeg = p.getPanSegment()!;
-                    const oldSegment = math.transformSegment(
-                        panSeg.p0,
-                        panSeg.p1,
-                        p.posOld,
-                        p.dirOld,
-                    );
-                    const newSegment = math.transformSegment(
-                        panSeg.p0,
-                        panSeg.p1,
-                        p.pos,
-                        p.dir,
-                    );
-                    const newIntersection = coldet.intersectSegmentSegment(
+                    const segment = obj.getPanSegment()!;
+                    const collision = this.getWeaponSegmentCollision(
+                        obj,
+                        segment,
                         posOld,
                         this.pos,
-                        oldSegment.p0,
-                        oldSegment.p1,
                     );
-                    const oldIntersection = coldet.intersectSegmentSegment(
-                        posOld,
-                        this.pos,
-                        newSegment.p0,
-                        newSegment.p1,
-                    );
-                    const finalIntersection = oldIntersection || newIntersection;
-                    if (finalIntersection) {
-                        const segment = newIntersection ? newSegment : oldSegment;
-                        const normal = v2.normalize(
-                            v2.perp(v2.sub(segment.p1, segment.p0)),
-                        );
-                        panCollision = {
-                            point: v2.add(
-                                finalIntersection.point,
-                                v2.mul(v2.neg(this.dir), 0.2),
-                            ),
-                            normal: normal,
-                        };
+
+                    if (collision) {
+                        panCollision = collision;
                     }
                 }
                 const collision = coldet.intersectSegmentCircle(
@@ -645,6 +638,8 @@ export class Bullet {
             } else if (col.type == "pan") {
                 hit = col.collidable;
                 this.reflect(col.point, col.normal, col.obj?.__id ?? 0);
+            } else if (col.type == "shield") {
+                hit = col.collidable;
             }
             if (hit) {
                 this.pos = col.point;
@@ -652,6 +647,58 @@ export class Bullet {
                 break;
             }
         }
+    }
+
+    private getWeaponSegmentCollision(
+        player: Player,
+        segment: { p0: Vec2; p1: Vec2 },
+        posOld: Vec2,
+        posNew: Vec2,
+    ): { point: Vec2; normal: Vec2 } | undefined {
+        const oldSegment = math.transformSegment(
+            segment.p0,
+            segment.p1,
+            player.posOld,
+            player.dirOld,
+        );
+
+        const newSegment = math.transformSegment(
+            segment.p0,
+            segment.p1,
+            player.pos,
+            player.dir,
+        );
+
+        const oldIntersection = coldet.intersectSegmentSegment(
+            posOld,
+            posNew,
+            oldSegment.p0,
+            oldSegment.p1,
+        );
+
+        const newIntersection = coldet.intersectSegmentSegment(
+            posOld,
+            posNew,
+            newSegment.p0,
+            newSegment.p1,
+        );
+
+        const intersection = newIntersection || oldIntersection;
+        if (!intersection) return undefined;
+
+        const segmentToUse = oldIntersection ? newSegment : oldSegment;
+
+        const normal = v2.normalize(
+            v2.perp(v2.sub(segmentToUse.p1, segmentToUse.p0)),
+        );
+
+        return {
+            point: v2.add(
+                intersection.point,
+                v2.mul(v2.neg(this.dir), 0.2),
+            ),
+            normal,
+        };
     }
 
     reflect(pos: Vec2, normal: Vec2, objId: number) {

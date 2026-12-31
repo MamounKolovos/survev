@@ -687,7 +687,7 @@ export class Player implements AbstractObject {
 
     m_getPanSegment() {
         const panSurface = this.m_netData.m_wearingPan ? "unequipped" : "equipped";
-        let surface = GameObjectDefs.typeToDef("pan", "melee").reflectSurface![panSurface];
+        let surface = GameObjectDefs.typeToDef("pan", "melee").bulletCollision![panSurface]!;
 
         const scale = this.m_netData.m_scale;
 
@@ -708,6 +708,32 @@ export class Player implements AbstractObject {
         }
 
         return surface;
+    }
+
+    m_hasActiveShield() {
+        const activeWeapDef = GameObjectDefs.typeToDef(this.m_netData.m_activeWeapon);
+        const shieldEquipped = activeWeapDef.type == "melee" && activeWeapDef.baseType == "shield";
+
+        return shieldEquipped && this.currentAnim() != Anim.Melee && !this.m_netData.m_downed;
+    }
+
+    m_getShieldSegment() {
+        const config = GameObjectDefs.typeToDef("shield", "melee").bulletCollision!;
+
+        const scale = this.m_netData.m_scale;
+
+        // hardcoded for now until there's a better way to share pose data between client and server
+        // the division by 16 converts "animation" units into "game" units
+        // y values are flipped since animation units y-axis is oriented downwards while game units y-axis is oriented upwards
+        const rightHandPose = v2.div(v2.create(19, 7), 16);
+
+        // - 1 since a scale of 1 means no offset
+        const offset = v2.mul(rightHandPose, scale - 1);
+
+        return {
+            p0: v2.add(config.equipped.p0, offset),
+            p1: v2.add(config.equipped.p1, offset),
+        };
     }
 
     canInteract(map: Map) {
@@ -1395,6 +1421,19 @@ export class Player implements AbstractObject {
                 const { p1, p0 } = math.transformSegment(
                     pan.p0,
                     pan.p1,
+                    this.m_pos,
+                    this.m_dir,
+                );
+                debugLines.addLine(p0, p1, 0xff00ff);
+            } else if (
+                // for debugging purposes, it's more useful to visualize the shield's
+                // segment whenever it's equipped, rather than only when it's active.
+                weapDef.type == "melee" && weapDef.baseType == "shield"
+            ) {
+                const surface = this.m_getShieldSegment();
+                const { p1, p0 } = math.transformSegment(
+                    surface.p0,
+                    surface.p1,
                     this.m_pos,
                     this.m_dir,
                 );

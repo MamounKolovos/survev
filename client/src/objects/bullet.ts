@@ -243,7 +243,7 @@ export class BulletBarn {
 
                 // Gather colliding obstacles and players
                 const colObjs: Array<{
-                    type: string;
+                    type: "obstacle" | "player" | "pan" | "shield";
                     obstacleType?: string;
                     collidable: boolean;
                     point: Vec2;
@@ -289,43 +289,75 @@ export class BulletBarn {
                             || player.m_netData.m_layer & 2)
                         && (player.__id != b.playerId || b.damageSelf)
                     ) {
+                        if (player.m_hasActiveShield()) {
+                            const segment = player.m_getShieldSegment();
+                            const collision = this.getWeaponSegmentCollision(
+                                player,
+                                segment,
+                                posOld,
+                                b.pos,
+                            );
+
+                            if (collision) {
+                                colObjs.push({
+                                    type: "shield",
+                                    point: collision.point,
+                                    normal: collision.normal,
+                                    layer: player.layer,
+                                    collidable: true,
+                                });
+                            }
+                        }
+
                         let panCollision = null;
                         if (player.m_hasActivePan()) {
                             const panSeg = player.m_getPanSegment()!;
-                            const oldSegment = math.transformSegment(
-                                panSeg.p0,
-                                panSeg.p1,
-                                player.m_posOld,
-                                player.m_dirOld,
-                            );
-                            const newSegment = math.transformSegment(
-                                panSeg.p0,
-                                panSeg.p1,
-                                player.m_pos,
-                                player.m_dir,
-                            );
-                            const newIntersection = coldet.intersectSegmentSegment(
+
+                            const collision = this.getWeaponSegmentCollision(
+                                player,
+                                panSeg,
                                 posOld,
                                 b.pos,
-                                oldSegment.p0,
-                                oldSegment.p1,
                             );
-                            const oldIntersection = coldet.intersectSegmentSegment(
-                                posOld,
-                                b.pos,
-                                newSegment.p0,
-                                newSegment.p1,
-                            );
-                            const finalIntersection = oldIntersection || newIntersection;
-                            if (finalIntersection) {
-                                const normal = v2.normalize(
-                                    v2.perp(v2.sub(newSegment.p1, newSegment.p0)),
-                                );
-                                panCollision = {
-                                    point: finalIntersection.point,
-                                    normal: normal,
-                                };
+
+                            if (collision) {
+                                panCollision = collision;
                             }
+
+                            // const oldSegment = math.transformSegment(
+                            //     panSeg.p0,
+                            //     panSeg.p1,
+                            //     player.m_posOld,
+                            //     player.m_dirOld,
+                            // );
+                            // const newSegment = math.transformSegment(
+                            //     panSeg.p0,
+                            //     panSeg.p1,
+                            //     player.m_pos,
+                            //     player.m_dir,
+                            // );
+                            // const newIntersection = coldet.intersectSegmentSegment(
+                            //     posOld,
+                            //     b.pos,
+                            //     oldSegment.p0,
+                            //     oldSegment.p1,
+                            // );
+                            // const oldIntersection = coldet.intersectSegmentSegment(
+                            //     posOld,
+                            //     b.pos,
+                            //     newSegment.p0,
+                            //     newSegment.p1,
+                            // );
+                            // const finalIntersection = oldIntersection || newIntersection;
+                            // if (finalIntersection) {
+                            //     const normal = v2.normalize(
+                            //         v2.perp(v2.sub(newSegment.p1, newSegment.p0)),
+                            //     );
+                            //     panCollision = {
+                            //         point: finalIntersection.point,
+                            //         normal: normal,
+                            //     };
+                            // }
                         }
                         const collision = coldet.intersectSegmentCircle(
                             posOld,
@@ -450,6 +482,17 @@ export class BulletBarn {
                             audioManager,
                         );
                         hit = col.collidable;
+                    } else if (col.type == "shield") {
+                        playHitFx(
+                            "barrelChip",
+                            GameObjectDefs.typeToDef("shield", "melee").sound.bullet!,
+                            col.point,
+                            col.normal,
+                            col.layer!,
+                            particleBarn,
+                            audioManager,
+                        );
+                        hit = col.collidable;
                     }
                     if (hit) {
                         b.pos = col.point;
@@ -503,6 +546,53 @@ export class BulletBarn {
                 b.isNew = false;
             }
         }
+    }
+
+    private getWeaponSegmentCollision(
+        player: Player,
+        segment: { p0: Vec2; p1: Vec2 },
+        posOld: Vec2,
+        posNew: Vec2,
+    ): { point: Vec2; normal: Vec2 } | undefined {
+        const oldSegment = math.transformSegment(
+            segment.p0,
+            segment.p1,
+            player.m_posOld,
+            player.m_dirOld,
+        );
+
+        const newSegment = math.transformSegment(
+            segment.p0,
+            segment.p1,
+            player.m_pos,
+            player.m_dir,
+        );
+
+        const oldIntersection = coldet.intersectSegmentSegment(
+            posOld,
+            posNew,
+            oldSegment.p0,
+            oldSegment.p1,
+        );
+
+        const newIntersection = coldet.intersectSegmentSegment(
+            posOld,
+            posNew,
+            newSegment.p0,
+            newSegment.p1,
+        );
+
+        const intersection = newIntersection || oldIntersection;
+        if (!intersection) return undefined;
+
+        const normal = v2.normalize(
+            v2.perp(v2.sub(newSegment.p1, newSegment.p0)),
+        );
+
+        return {
+            point: intersection.point,
+            normal,
+        };
     }
 
     createBulletHit(
